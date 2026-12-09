@@ -161,8 +161,12 @@ public class ParkingBoardController {
      * Fix: Wrap applySpotUpdate(updatedSpot) and the status message inside Platform.runLater(() -> { ... }).
      */
     private void wirePushListener() {
-        // --- VULNERABLE CROSS-THREAD UI UPDATE (Fix in TODO 3!) ---
-        service.onSpotUpdated(updatedSpot -> applySpotUpdate(updatedSpot));
+        // Thread-safe: hand every live push from the OCSF reader thread back to the FX Application Thread
+        service.onSpotUpdated(updatedSpot -> Platform.runLater(() -> {
+            applySpotUpdate(updatedSpot);
+            showInfo("[LIVE PUSH] Spot " + updatedSpot.spotId() + " -> " + updatedSpot.status()
+                    + " (v" + updatedSpot.version() + ")");
+        }));
     }
 
     @FXML
