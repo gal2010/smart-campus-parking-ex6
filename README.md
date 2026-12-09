@@ -40,3 +40,6 @@
 ## Commit History (one commit per stage)
 The git tag `before-todo3-fix` marks the state used to capture the `test03` THREADING BUG failure before TODO 3 was fixed.
 
+
+## Bonus: Live CLI + GUI Interoperability (Station 6, step 4)
+With both JavaFX windows open (S-1001 Light / S-2002 Dark) and A-01 reserved by S-1001, the legacy Ex5 `ConsoleClientApp` ran `sub ZONE_A` and `release A-01 S-1001`. Both JavaFX windows flipped A-01 back to green `AVAILABLE` (v3) in real time via `[LIVE PUSH]`, with no click and no code change in the server - proving that the console client and the GUI share the same Layer 3 protocol.
