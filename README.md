@@ -3,7 +3,7 @@
 ## Team Details
 * **Student 1:** Gal Florenthal | 212589469
 * **Student 2:** Segev Morag | 212981906
-* **Student 3:** Yaakov Fumm | [ID not provided]
+* **Student 3:** Yaakov Fumm
 * **GitHub Repository:** [https://github.com/gal2010/smart-campus-parking-ex6](https://github.com/gal2010/smart-campus-parking-ex6)
 * **Course:** 61756 - Software Engineering Methods, Braude College of Engineering, Karmiel
 
