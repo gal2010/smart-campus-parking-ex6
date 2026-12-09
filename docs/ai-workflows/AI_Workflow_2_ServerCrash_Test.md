@@ -1,9 +1,7 @@
 # AI Workflow #2 - Server-Crash UI Resilience Test Generation (TODO 5)
 
 ## Prompt
-> Write a @Test @Order(5) JUnit 5 method named test05_serverCrashUpdatesBadgeAndDisablesButtons for ParkingBoardControllerTest. Start a temporary EnhancedServer on port 5572 via createStubServer(5572), connect a ParkingClientService and load ParkingBoardController via loadControllerAndConnect, abruptly close tempServer, and waitUntil controller.getConnectionBadgeText() equals 'Disconnected' while both isReserveButtonDisabled() and isReleaseButtonDisabled() return true.
-
-(Context provided to the AI: `ParkingBoardControllerTest.java` and `ParkingBoardController.wireDisconnectListener()`.)
+> I'm attaching our ParkingBoardControllerTest.java and the wireDisconnectListener() method from the controller. We want to check what the UI does if the server suddenly crashes. Please write a JUnit 5 test with @Test @Order(5) called test05_serverCrashUpdatesBadgeAndDisablesButtons. It should start a temporary EnhancedServer on port 5572 using createStubServer(5572), connect a ParkingClientService and load ParkingBoardController with loadControllerAndConnect, and then abruptly close tempServer. After that, use waitUntil to wait until controller.getConnectionBadgeText() equals 'Disconnected', and check that both isReserveButtonDisabled() and isReleaseButtonDisabled() return true.
 
 ## AI Notes
 - `createStubServer(...)` only constructs the server, so the test must call `tempServer.listen()` itself.

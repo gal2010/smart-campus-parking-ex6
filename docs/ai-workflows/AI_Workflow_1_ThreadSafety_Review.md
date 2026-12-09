@@ -1,7 +1,7 @@
 # AI Workflow #1 - JavaFX Thread-Safety Review (TODO 3)
 
 ## Prompt
-> Review this JavaFX 25 controller push callback invoked by an OCSF background socket reader thread. Explain why mutating ObservableList and Label directly violates JavaFX thread confinement, and rewrite wirePushListener using Platform.runLater safely.
+> Hi, we're working on a JavaFX 25 client for a parking system. The push callback below gets called from the OCSF background socket reader thread, not from the UI thread. Can you review it and explain why updating the ObservableList and the Label directly from that thread breaks JavaFX thread confinement? Then please rewrite wirePushListener so it uses Platform.runLater safely.
 
 ```java
 private void wirePushListener() {
