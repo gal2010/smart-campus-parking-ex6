@@ -205,8 +205,30 @@ public class ParkingBoardController {
      *      });
      */
     void loadZoneAsync(String zoneName, boolean preserveStatus) {
-        // TODO 2: Replace stub with non-blocking service.subscribeZoneAsync(zoneName) + Platform.runLater(...)
-        showError("TODO 2: loadZoneAsync is not implemented yet");
+        if (service == null || !connected) {
+            showError("Not connected to server");
+            return;
+        }
+        setBusy(true);
+        if (!preserveStatus) {
+            showInfo("Subscribing to " + zoneName + "...");
+        }
+        service.subscribeZoneAsync(zoneName)
+                .thenAccept(spots -> Platform.runLater(() -> {
+                    spotItems.setAll(spots);
+                    updateSummaryCounters();
+                    if (!preserveStatus) {
+                        showInfo("Subscribed to " + zoneName + " (" + spots.size() + " spots loaded)");
+                    }
+                    setBusy(false);
+                }))
+                .exceptionally(ex -> {
+                    Platform.runLater(() -> {
+                        showError("Failed to subscribe: " + unwrapMessage(ex));
+                        setBusy(false);
+                    });
+                    return null;
+                });
     }
 
     @FXML

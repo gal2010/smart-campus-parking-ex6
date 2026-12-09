@@ -83,9 +83,13 @@ public class ParkingClientService {
      */
     @SuppressWarnings("unchecked")
     public CompletableFuture<List<ParkingSpotDTO>> subscribeZoneAsync(String zoneName) {
-        // TODO 1a: Replace stub with non-blocking client.sendRequest(...).thenApply(...)
-        return CompletableFuture.failedFuture(
-                new UnsupportedOperationException("TODO 1a: subscribeZoneAsync is not implemented yet"));
+        return client.sendRequest(MessageType.SUBSCRIBE_ZONE, zoneName)
+                .thenApply(resp -> {
+                    if (!resp.isOk()) {
+                        throw new IllegalStateException("Subscribe failed: " + resp.getErrorMessage());
+                    }
+                    return (List<ParkingSpotDTO>) resp.payloadAs(ArrayList.class);
+                });
     }
 
     /**
@@ -94,9 +98,8 @@ public class ParkingClientService {
      *       client.sendRequest(MessageType.RELEASE_SPOT, req);
      */
     public CompletableFuture<MessageEnvelope> releaseSpotAsync(String spotId, String studentId) {
-        // TODO 1b: Replace stub with non-blocking client.sendRequest(MessageType.RELEASE_SPOT, ...)
-        return CompletableFuture.failedFuture(
-                new UnsupportedOperationException("TODO 1b: releaseSpotAsync is not implemented yet"));
+        ReleaseSpotRequest req = new ReleaseSpotRequest(spotId, studentId);
+        return client.sendRequest(MessageType.RELEASE_SPOT, req);
     }
 
     // -------------------------------------------------------------------------
