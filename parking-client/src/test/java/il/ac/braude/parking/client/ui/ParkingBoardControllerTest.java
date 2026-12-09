@@ -356,4 +356,53 @@ class ParkingBoardControllerTest {
     //      and assert that controller.isReserveButtonDisabled() and controller.isReleaseButtonDisabled() are true!
     // Paste and run your AI-generated test method right here!
     // =========================================================================
+
+    @Test
+    @Order(5)
+    void test05_serverCrashUpdatesBadgeAndDisablesButtons() throws Exception {
+        final int tempPort = 5572;
+        EnhancedServer tempServer = createStubServer(tempPort);
+        tempServer.listen();
+        Thread.sleep(120);
+
+        ParkingClientService service = new ParkingClientService("localhost", tempPort);
+        try {
+            ParkingBoardController controller = loadControllerAndConnect(service, "S-1001");
+            assertEquals("Connected", runOnFxThread(controller::getConnectionBadgeText),
+                    "Badge must show Connected before the crash");
+
+            // Load ZONE_A and select a row so Reserve/Release become ENABLED before the crash
+            CountDownLatch loadedLatch = new CountDownLatch(1);
+            runOnFxThread(() -> {
+                controller.getSpotItems().addListener((ListChangeListener<ParkingSpotDTO>) c -> {
+                    if (controller.getSpotItems().size() == 3) {
+                        loadedLatch.countDown();
+                    }
+                });
+                controller.loadZoneAsync("ZONE_A");
+                return null;
+            });
+            assertTrue(loadedLatch.await(3, TimeUnit.SECONDS), "Initial ZONE_A load must complete");
+            waitUntil(2000, () -> runOnFxThread(() -> {
+                controller.selectSpotById("A-01");
+                return !controller.isReserveButtonDisabled();
+            }));
+            assertFalse(runOnFxThread(controller::isReleaseButtonDisabled),
+                    "Release must be enabled while connected with a selected row");
+
+            // Simulate a sudden server crash / Wi-Fi drop
+            tempServer.close();
+
+            waitUntil(3000, () -> "Disconnected".equals(runOnFxThread(controller::getConnectionBadgeText)));
+            assertTrue(runOnFxThread(controller::isReserveButtonDisabled),
+                    "Reserve button must be disabled after the server crashes");
+            assertTrue(runOnFxThread(controller::isReleaseButtonDisabled),
+                    "Release button must be disabled after the server crashes");
+            assertTrue(runOnFxThread(controller::getStatusText).startsWith("Disconnected"),
+                    "Status bar must explain the disconnect to the user");
+        } finally {
+            service.disconnect();
+            tempServer.close();
+        }
+    }
 }
