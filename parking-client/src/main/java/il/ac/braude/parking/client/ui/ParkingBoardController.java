@@ -260,8 +260,33 @@ public class ParkingBoardController {
      * 4. Chain .exceptionally(...) to display errors safely on Platform.runLater and call setBusy(false).
      */
     void handleReserveSelected() {
-        // TODO 4a: Replace stub with non-blocking reserveSpotAsync + OK/CONFLICT/Error handling
-        showError("TODO 4a: handleReserveSelected is not implemented yet");
+        ParkingSpotDTO selected = spotsTable.getSelectionModel().getSelectedItem();
+        String studentId = studentIdField.getText() == null ? "" : studentIdField.getText().trim();
+        if (!validateAction(selected, studentId)) {
+            return;
+        }
+        setBusy(true);
+        service.reserveSpotAsync(selected.spotId(), studentId, selected.version())
+                .thenAccept(resp -> Platform.runLater(() -> {
+                    setBusy(false);
+                    if (resp.isOk()) {
+                        ParkingSpotDTO updated = resp.payloadAs(ParkingSpotDTO.class);
+                        applySpotUpdate(updated);
+                        showInfo("Reserved " + updated.spotId() + " (v" + updated.version() + ")");
+                    } else if (resp.getStatus() == ResponseStatus.CONFLICT) {
+                        showConflict("CONFLICT: " + resp.getErrorMessage() + " - refreshing zone...");
+                        refreshZoneQuietly(zoneComboBox.getValue());
+                    } else {
+                        showError("Reserve failed [" + resp.getStatus() + "]: " + resp.getErrorMessage());
+                    }
+                }))
+                .exceptionally(ex -> {
+                    Platform.runLater(() -> {
+                        showError("Reserve failed: " + unwrapMessage(ex));
+                        setBusy(false);
+                    });
+                    return null;
+                });
     }
 
     @FXML
@@ -286,8 +311,47 @@ public class ParkingBoardController {
      * 4. Chain .exceptionally(...) to display errors safely on Platform.runLater and call setBusy(false).
      */
     void handleReleaseSelected() {
-        // TODO 4a: Replace stub with non-blocking releaseSpotAsync + OK/NOT_FOUND/Error handling
-        showError("TODO 4a: handleReleaseSelected is not implemented yet");
+        ParkingSpotDTO selected = spotsTable.getSelectionModel().getSelectedItem();
+        String studentId = studentIdField.getText() == null ? "" : studentIdField.getText().trim();
+        if (!validateAction(selected, studentId)) {
+            return;
+        }
+        setBusy(true);
+        service.releaseSpotAsync(selected.spotId(), studentId)
+                .thenAccept(resp -> Platform.runLater(() -> {
+                    setBusy(false);
+                    if (resp.isOk()) {
+                        ParkingSpotDTO updated = resp.payloadAs(ParkingSpotDTO.class);
+                        applySpotUpdate(updated);
+                        showInfo("Released " + updated.spotId() + " (v" + updated.version() + ")");
+                    } else {
+                        showError("Release failed [" + resp.getStatus() + "]: " + resp.getErrorMessage());
+                    }
+                }))
+                .exceptionally(ex -> {
+                    Platform.runLater(() -> {
+                        showError("Release failed: " + unwrapMessage(ex));
+                        setBusy(false);
+                    });
+                    return null;
+                });
+    }
+
+    /** Shared pre-checks for Reserve/Release (runs on the FX Thread). */
+    private boolean validateAction(ParkingSpotDTO selected, String studentId) {
+        if (service == null || !connected) {
+            showError("Not connected to server");
+            return false;
+        }
+        if (selected == null) {
+            showError("Please select a parking spot first");
+            return false;
+        }
+        if (studentId.isEmpty()) {
+            showError("Please enter a Student ID");
+            return false;
+        }
+        return true;
     }
 
     @FXML
@@ -307,7 +371,9 @@ public class ParkingBoardController {
      *       immediately from all zone groups in ClientSessionManager.
      */
     public void onWindowClose() {
-        // TODO 4b: Disconnect cleanly via service.disconnect()
+        if (service != null) {
+            service.disconnect();
+        }
     }
 
     // -------------------------------------------------------------------------
